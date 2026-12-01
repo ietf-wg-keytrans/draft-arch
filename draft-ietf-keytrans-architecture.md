@@ -310,9 +310,9 @@ While users are generally understood to interact directly with the transparency
 log, many end-to-end encrypted communication services require the ability to
 provide *credentials* to their users. Credentials convey a binding between an
 end-user identity and public keys or other information, and can be verified with
-minimal network access. Traditionally, this binding is provided by a certificate
-(such as an X.509 certificate) signed by a trusted authority. KT credentials are
-instead constructed from the transparency log's own responses.
+minimal network access. Rather than being a certificate (such as an X.509
+certificate) signed by a trusted authority, as is common in other systems, KT
+credentials are constructed from the transparency log's own responses.
 
 Credentials are especially useful in applications that support anonymous
 communication. These applications hide the sender's identity from the service
@@ -432,6 +432,12 @@ are reasonably expected to form a connected graph of all users. If not, then the
 transparency log can attempt to partition users into subsets that do not gossip
 and can present each subset of users with different forks.
 
+Note that even when gossipping users form a connected graph, forks are only
+detected by users that gossip directly with another user that has been presented
+with a conflicting view of the log. As such, applications that rely on
+peer-to-peer communication need a mechanism for users that detect a fork to
+report it, such that it is eventually learned by all affected users.
+
 Applications that do not provide their users with a trusted third party,
 anonymous communication, or peer-to-peer communication are not secure, as the
 transparency log can present forked views to different users without detection.
@@ -483,9 +489,21 @@ different modes for deploying a transparency log are supported. Each mode has
 slightly different requirements and efficiency considerations for both the
 service operator and end-users.
 
-**Third-Party Management** and **Third-Party Auditing** are two deployment
-modes that require the service operator to delegate part of its transparency
-log operations to a third party.
+**Contact Monitoring** supports deployments with no trusted third
+party. The cost of this is that, when a user looks up a version of a label that
+was inserted very recently, the user may need to retain some additional state
+and monitor the label until it is included in a distinguished log entry. If a
+user looks up many label-version pairs that were inserted very recently,
+monitoring may become relatively expensive.
+
+Additionally, applications that rely on a transparency log deployed in Contact
+Monitoring mode need to regularly attempt to detect forks through anonymous
+communication with the transparency log or peer-to-peer communication, as
+described in {{detecting-forks}}.
+
+**Third-Party Management** and **Third-Party Auditing**, on the other hand, are
+two deployment modes that require the service operator to delegate part of its
+transparency log operations to a trusted third party.
 
 With both third-party modes, all requests from end-users are initially routed to
 the service operator, and the operator coordinates with the third party
@@ -502,23 +520,10 @@ tree has been constructed correctly.
 
 To reduce the probability of collusion between the service operator and the
 third party, a service operator can have two or more independent third parties
-coordinate as one and produce threshold signatures. In this scenario, the
-threshold for a valid signature needs to be at least a majority of the third
-parties, assuming each third party acts consistently, to prevent different
-subsets from authenticating forked views.
-
-**Contact Monitoring**, on the other hand, supports a single-party deployment
-with no third party. The cost of this is that, when a user looks up a version of
-a label that was inserted very recently, the user may need to retain some
-additional state and monitor the label until it is included in a distinguished
-log entry. If a user looks up many
-label-version pairs that were inserted very recently, monitoring may become
-relatively expensive.
-
-Additionally, applications that rely on a transparency log deployed in Contact
-Monitoring mode need to regularly attempt to detect forks through anonymous
-communication with the transparency log or peer-to-peer communication, as
-described in {{detecting-forks}}.
+coordinate to produce threshold signatures. In this scenario, the threshold for
+a valid signature needs to be at least a majority of the third parties, assuming
+each third party acts consistently, to prevent different subsets from
+authenticating forked views.
 
 Applications that rely on a transparency log deployed in either of the
 third-party modes can allow users to enable a client-side "Contact Monitoring
@@ -546,9 +551,12 @@ This ensures that if a malicious value for a label is added to the log, then
 either it is detected by the label owner or, if it is removed or obscured from
 the log before the label owner can detect it, any users that observed it will
 detect its removal. As such, the transparency log is not trusted to behave
-honestly in this mode; rather, any deviation from the protocol or the addition
-of malicious values for a label is detected by users through monitoring and
-out-of-band communication.
+honestly in this mode. Rather, any deviation from the protocol or the addition
+of malicious values for a label is detected by users through background
+monitoring, assuming that the label owner and the users that looked up the label
+share a consistent view of the log. If the transparency log instead presents
+them with forked views, the fork is detected through out-of-band communication,
+as described in {{detecting-forks}}.
 
 In the example shown in {{contact-monitoring-fig}}, Alice searches for Bob's
 label. One day later, Alice verifies that the label-version pair from the search
@@ -1059,6 +1067,15 @@ additionally allows outside parties to inspect each published version and verify
 that it implements the protocol correctly and contains the correct
 configuration.
 
+In the third-party deployment modes, confirming that a client has the correct
+configuration also requires confirming that the third party it names is
+genuinely independent of the service operator. Otherwise, a service operator
+could designate an organization that it controls as the third party, or
+substitute its own public key for that of a legitimate third party. To allow
+outside parties to check this, the identity of each third party and its public
+key should be publicly documented by the service operator and independently
+published by the third party itself.
+
 Finally, a client with an inaccurate clock may accept a stale view of the log
 that would otherwise be rejected, or may reject a view that is not stale.
 Applications can ensure that clients have a sufficiently accurate clock with a
@@ -1140,7 +1157,9 @@ fixed-length pseudorandom output. Without the private key, a label-version
 pair's VRF output cannot be computed and is indistinguishable from random.
 However, the transparency log can provide users with a proof that an output was
 computed correctly from a given label-version pair, which users verify with the
-corresponding public key.
+corresponding public key. Note that while the VRFs defined in {{?RFC9381}} are
+not post-quantum secure, new cipher suites can always be registered to provide
+support for post-quantum secure VRFs as they become available.
 
 In the case of a third-party manager, the manager generally learns everything
 that the service operator would know. This includes the total set of plaintext
