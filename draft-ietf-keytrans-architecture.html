@@ -1045,11 +1045,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">Key Transparency Architecture</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion</td>
-<td class="center">Expires 1 June 2027</td>
+<td class="center">Expires 4 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-architecture-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-28" class="published">28 November 2026</time>
+<time datetime="2026-12-01" class="published">1 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-01">1 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-04">4 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1121,7 +1121,7 @@ of common applications.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 1 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 4 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1608,9 +1608,9 @@ both specified in more detail in <span>[<a href="#PROTO" class="cite xref">PROTO
 log, many end-to-end encrypted communication services require the ability to
 provide <em>credentials</em> to their users. Credentials convey a binding between an
 end-user identity and public keys or other information, and can be verified with
-minimal network access. Traditionally, this binding is provided by a certificate
-(such as an X.509 certificate) signed by a trusted authority. KT credentials are
-instead constructed from the transparency log's own responses.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+minimal network access. Rather than being a certificate (such as an X.509
+certificate) signed by a trusted authority, as is common in other systems, KT
+credentials are constructed from the transparency log's own responses.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 <p id="section-3.3-2">Credentials are especially useful in applications that support anonymous
 communication. These applications hide the sender's identity from the service
 operator using a protocol like the Messaging Layer Security Protocol
@@ -1752,27 +1752,32 @@ approach is only secure if gossip can be implemented such that gossiping users
 are reasonably expected to form a connected graph of all users. If not, then the
 transparency log can attempt to partition users into subsets that do not gossip
 and can present each subset of users with different forks.<a href="#section-3.4-6" class="pilcrow">¶</a></p>
-<p id="section-3.4-7">Applications that do not provide their users with a trusted third party,
+<p id="section-3.4-7">Note that even when gossipping users form a connected graph, forks are only
+detected by users that gossip directly with another user that has been presented
+with a conflicting view of the log. As such, applications that rely on
+peer-to-peer communication need a mechanism for users that detect a fork to
+report it, such that it is eventually learned by all affected users.<a href="#section-3.4-7" class="pilcrow">¶</a></p>
+<p id="section-3.4-8">Applications that do not provide their users with a trusted third party,
 anonymous communication, or peer-to-peer communication are not secure, as the
-transparency log can present forked views to different users without detection.<a href="#section-3.4-7" class="pilcrow">¶</a></p>
-<p id="section-3.4-8">In the event that a fork is successfully detected, the user is generally able to
+transparency log can present forked views to different users without detection.<a href="#section-3.4-8" class="pilcrow">¶</a></p>
+<p id="section-3.4-9">In the event that a fork is successfully detected, the user is generally able to
 produce non-repudiable proof of log misbehavior that can be published. This
 requires that the conflicting views be authenticated by the transparency log
 (or third party). For example, users gossiping peer-to-peer can exchange signed
 query responses rather than bare root values, at the cost of additional
-bandwidth.<a href="#section-3.4-8" class="pilcrow">¶</a></p>
-<p id="section-3.4-9"><a href="#out-of-band-checking" class="auto internal xref">Figure 3</a> illustrates fork detection with anonymous and
+bandwidth.<a href="#section-3.4-9" class="pilcrow">¶</a></p>
+<p id="section-3.4-10"><a href="#out-of-band-checking" class="auto internal xref">Figure 3</a> illustrates fork detection with anonymous and
 peer-to-peer communication. Users receive tree heads while making authenticated
 requests to a transparency log. Users ensure that their views of the log are
 consistent by comparing log tree root values, either among themselves or by
 contacting the transparency log over an anonymous channel. Requests that require
 authentication (<code>Search(Bob)</code> in this example) may be blocked over the anonymous
 channel. The root values that users compare out of band (<code>6c063bb</code> in this
-example) correspond to distinguished log entries.<a href="#section-3.4-9" class="pilcrow">¶</a></p>
+example) correspond to distinguished log entries.<a href="#section-3.4-10" class="pilcrow">¶</a></p>
 <span id="name-out-of-band-fork-detection"></span><div id="out-of-band-checking">
 <figure id="figure-3">
-          <div id="section-3.4-10.1">
-            <div class="alignLeft art-svg artwork" id="section-3.4-10.1.1">
+          <div id="section-3.4-11.1">
+            <div class="alignLeft art-svg artwork" id="section-3.4-11.1.1">
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="352" width="560" viewBox="0 0 560 352" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
                 <path d="M 8,48 L 8,336" fill="none" stroke="black"></path>
                 <path d="M 208,48 L 208,336" fill="none" stroke="black"></path>
@@ -1832,7 +1837,7 @@ example) correspond to distinguished log entries.<a href="#section-3.4-9" class=
                   <text x="264" y="324">Search(Bob)</text>
                   <text x="488" y="324">X</text>
                 </g>
-              </svg><a href="#section-3.4-10.1.1" class="pilcrow">¶</a>
+              </svg><a href="#section-3.4-11.1.1" class="pilcrow">¶</a>
 </div>
 </div>
 <figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
@@ -1852,37 +1857,36 @@ example) correspond to distinguished log entries.<a href="#section-3.4-9" class=
 different modes for deploying a transparency log are supported. Each mode has
 slightly different requirements and efficiency considerations for both the
 service operator and end-users.<a href="#section-4-1" class="pilcrow">¶</a></p>
-<p id="section-4-2"><strong>Third-Party Management</strong> and <strong>Third-Party Auditing</strong> are two deployment
-modes that require the service operator to delegate part of its transparency
-log operations to a third party.<a href="#section-4-2" class="pilcrow">¶</a></p>
-<p id="section-4-3">With both third-party modes, all requests from end-users are initially routed to
+<p id="section-4-2"><strong>Contact Monitoring</strong> supports deployments with no trusted third
+party. The cost of this is that, when a user looks up a version of a label that
+was inserted very recently, the user may need to retain some additional state
+and monitor the label until it is included in a distinguished log entry. If a
+user looks up many label-version pairs that were inserted very recently,
+monitoring may become relatively expensive.<a href="#section-4-2" class="pilcrow">¶</a></p>
+<p id="section-4-3">Additionally, applications that rely on a transparency log deployed in Contact
+Monitoring mode need to regularly attempt to detect forks through anonymous
+communication with the transparency log or peer-to-peer communication, as
+described in <a href="#detecting-forks" class="auto internal xref">Section 3.4</a>.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4"><strong>Third-Party Management</strong> and <strong>Third-Party Auditing</strong>, on the other hand, are
+two deployment modes that require the service operator to delegate part of its
+transparency log operations to a trusted third party.<a href="#section-4-4" class="pilcrow">¶</a></p>
+<p id="section-4-5">With both third-party modes, all requests from end-users are initially routed to
 the service operator, and the operator coordinates with the third party
 itself. End-users never contact the third party directly, although they will
-need a signature public key from the third party to verify its assertions.<a href="#section-4-3" class="pilcrow">¶</a></p>
-<p id="section-4-4">With Third-Party Management, the third party performs the majority of the work
+need a signature public key from the third party to verify its assertions.<a href="#section-4-5" class="pilcrow">¶</a></p>
+<p id="section-4-6">With Third-Party Management, the third party performs the majority of the work
 of actually storing and operating the transparency log, and the service operator
 mainly enforces access control and signs new versions of labels as they are
 added. With Third-Party Auditing, the service operator performs the majority of
 the work of storing and operating the transparency log, only obtaining
 signatures from a third-party auditor at regular intervals asserting that the
-tree has been constructed correctly.<a href="#section-4-4" class="pilcrow">¶</a></p>
-<p id="section-4-5">To reduce the probability of collusion between the service operator and the
+tree has been constructed correctly.<a href="#section-4-6" class="pilcrow">¶</a></p>
+<p id="section-4-7">To reduce the probability of collusion between the service operator and the
 third party, a service operator can have two or more independent third parties
-coordinate as one and produce threshold signatures. In this scenario, the
-threshold for a valid signature needs to be at least a majority of the third
-parties, assuming each third party acts consistently, to prevent different
-subsets from authenticating forked views.<a href="#section-4-5" class="pilcrow">¶</a></p>
-<p id="section-4-6"><strong>Contact Monitoring</strong>, on the other hand, supports a single-party deployment
-with no third party. The cost of this is that, when a user looks up a version of
-a label that was inserted very recently, the user may need to retain some
-additional state and monitor the label until it is included in a distinguished
-log entry. If a user looks up many
-label-version pairs that were inserted very recently, monitoring may become
-relatively expensive.<a href="#section-4-6" class="pilcrow">¶</a></p>
-<p id="section-4-7">Additionally, applications that rely on a transparency log deployed in Contact
-Monitoring mode need to regularly attempt to detect forks through anonymous
-communication with the transparency log or peer-to-peer communication, as
-described in <a href="#detecting-forks" class="auto internal xref">Section 3.4</a>.<a href="#section-4-7" class="pilcrow">¶</a></p>
+coordinate to produce threshold signatures. In this scenario, the threshold for
+a valid signature needs to be at least a majority of the third parties, assuming
+each third party acts consistently, to prevent different subsets from
+authenticating forked views.<a href="#section-4-7" class="pilcrow">¶</a></p>
 <p id="section-4-8">Applications that rely on a transparency log deployed in either of the
 third-party modes can allow users to enable a client-side "Contact Monitoring
 mode". This mode, which affects only the individual client's behavior, would
@@ -1915,9 +1919,12 @@ owner.<a href="#section-4.1-2.2.1" class="pilcrow">¶</a></p>
 either it is detected by the label owner or, if it is removed or obscured from
 the log before the label owner can detect it, any users that observed it will
 detect its removal. As such, the transparency log is not trusted to behave
-honestly in this mode; rather, any deviation from the protocol or the addition
-of malicious values for a label is detected by users through monitoring and
-out-of-band communication.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+honestly in this mode. Rather, any deviation from the protocol or the addition
+of malicious values for a label is detected by users through background
+monitoring, assuming that the label owner and the users that looked up the label
+share a consistent view of the log. If the transparency log instead presents
+them with forked views, the fork is detected through out-of-band communication,
+as described in <a href="#detecting-forks" class="auto internal xref">Section 3.4</a>.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
 <p id="section-4.1-4">In the example shown in <a href="#contact-monitoring-fig" class="auto internal xref">Figure 4</a>, Alice searches for Bob's
 label. One day later, Alice verifies that the label-version pair from the search
 remained in the transparency log. Another day later, Bob comes online and
@@ -2596,12 +2603,20 @@ everyone else. Making client software open source and reproducibly built
 additionally allows outside parties to inspect each published version and verify
 that it implements the protocol correctly and contains the correct
 configuration.<a href="#section-7.3-5" class="pilcrow">¶</a></p>
-<p id="section-7.3-6">Finally, a client with an inaccurate clock may accept a stale view of the log
+<p id="section-7.3-6">In the third-party deployment modes, confirming that a client has the correct
+configuration also requires confirming that the third party it names is
+genuinely independent of the service operator. Otherwise, a service operator
+could designate an organization that it controls as the third party, or
+substitute its own public key for that of a legitimate third party. To allow
+outside parties to check this, the identity of each third party and its public
+key should be publicly documented by the service operator and independently
+published by the third party itself.<a href="#section-7.3-6" class="pilcrow">¶</a></p>
+<p id="section-7.3-7">Finally, a client with an inaccurate clock may accept a stale view of the log
 that would otherwise be rejected, or may reject a view that is not stale.
 Applications can ensure that clients have a sufficiently accurate clock with a
 protocol like Roughtime <span>[<a href="#RFC10049" class="cite xref">RFC10049</a>]</span>, which provides authenticated time from
 multiple independent servers and allows clients to detect servers that provide
-incorrect time.<a href="#section-7.3-6" class="pilcrow">¶</a></p>
+incorrect time.<a href="#section-7.3-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2686,7 +2701,9 @@ fixed-length pseudorandom output. Without the private key, a label-version
 pair's VRF output cannot be computed and is indistinguishable from random.
 However, the transparency log can provide users with a proof that an output was
 computed correctly from a given label-version pair, which users verify with the
-corresponding public key.<a href="#section-8.3-4" class="pilcrow">¶</a></p>
+corresponding public key. Note that while the VRFs defined in <span>[<a href="#RFC9381" class="cite xref">RFC9381</a>]</span> are
+not post-quantum secure, new cipher suites can always be registered to provide
+support for post-quantum secure VRFs as they become available.<a href="#section-8.3-4" class="pilcrow">¶</a></p>
 <p id="section-8.3-5">In the case of a third-party manager, the manager generally learns everything
 that the service operator would know. This includes the total set of plaintext
 labels and values and their modification history. It also includes traffic
