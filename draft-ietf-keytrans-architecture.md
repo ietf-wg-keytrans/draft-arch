@@ -1282,10 +1282,24 @@ Applications must be careful to ensure they fully capture the semantics of
 identity in their service with the labels and values they store in KT.
 
 Relatedly, while KT authenticates the mapping from a label to its value, it does
-not help users distinguish between labels that appear similar. For example, two
-usernames that differ only in visually similar characters are distinct labels to
-KT, but may not be distinct to a user. Applications should take care to prevent
-confusable identifiers from being registered.
+not help users distinguish labels that appear similar but are actually
+different, or that appear different but are actually the same.
+
+As an example of the former, the username `alice` may appear identical to one
+that ends in whitespace, or one where the Latin letter `a` is replaced with the
+Cyrillic letter U+0430. As an example of the latter, an application may consider
+`Alice@café.example`, `alice@café.example`, and `alice@xn--caf-dma.example` to
+be the same email address. An application relying on KT could easily and
+unintentionally allow all of these to be registered as distinct labels in its
+transparency log, and a label owner that only monitors one of them would not
+detect unauthorized values being published under another.
+
+To mitigate this, applications should implement mechanisms to prevent confusable
+identifiers from being shown to users, and should define a canonical form for
+identifiers, for example based on IDNA {{?RFC5891}} for internationalized domain
+names or PRECIS {{?RFC8265}} for usernames. Note that these mitigations must be
+implemented fully client-side, as relying on the service operator to correctly
+perform differentiation or canonicalization of identifiers would be insecure.
 
 
 # IANA Considerations
