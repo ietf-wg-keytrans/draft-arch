@@ -1049,7 +1049,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion</td>
-<td class="center">Expires 4 June 2027</td>
+<td class="center">Expires 5 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-architecture-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-01" class="published">1 December 2026</time>
+<time datetime="2026-12-02" class="published">2 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-04">4 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-05">5 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1121,7 +1121,7 @@ of common applications.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 4 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 5 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1427,11 +1427,12 @@ the transparency log (and possibly by a third party).<a href="#section-2-1.32.1"
       </h2>
 <p id="section-3-1">From a networking perspective, KT provides a client-server architecture with a
 central <em>transparency log</em>, acting as a server, which holds the authoritative
-copy of all information and exposes endpoints that allow users to query or
-modify stored data. Users coordinate with each other through the server by
-uploading their own public keys and downloading the public keys of other
-users. Users are expected to maintain relatively little state, limited to what
-is required to interact with the log and ensure that it is behaving honestly.<a href="#section-3-1" class="pilcrow">¶</a></p>
+copy of all information and exposes endpoints that allow users to query stored
+data, add new data, or add new versions of existing data. Users coordinate with
+each other through the server by uploading their own public keys and downloading
+the public keys of other users. Users are expected to maintain relatively little
+state, limited to what is required to interact with the log and ensure that it
+is behaving honestly.<a href="#section-3-1" class="pilcrow">¶</a></p>
 <p id="section-3-2">From an application perspective, KT can be thought of as a versioned key-value
 database. Users insert key-value pairs into the database where, for example, the
 key is their username and the value is their public key. Users can update a key
@@ -1443,9 +1444,9 @@ with cryptographic public or private keys.<a href="#section-3-2" class="pilcrow"
 <p id="section-3-3">Users are considered to <strong>own</strong> a label if they are understood to either
 initiate all changes to the label's value, or be informed of all changes to
 the label's value. The latter situation may occur if, for example, KT
-is deployed in a way where the service operator makes automated modifications to
-stored data. The owning user would then be informed, after the fact, of
-modifications so that they can verify that those modifications were authorized.<a href="#section-3-3" class="pilcrow">¶</a></p>
+is deployed in a way where the service operator automatically adds new versions
+of labels. The owning user would then be informed, after the fact, of these new
+versions so that they can verify that they were authorized.<a href="#section-3-3" class="pilcrow">¶</a></p>
 <p id="section-3-4">KT does not require the use of a specific transport protocol. This is intended
 to allow applications to layer KT on top of whatever transport protocol they
 already use. In particular, this allows applications to continue relying on
@@ -1454,7 +1455,7 @@ their existing access control system.<a href="#section-3-4" class="pilcrow">¶</
 rules on top of KT. This may include requiring a user to be logged in to make KT
 requests, only allowing a user to look up the labels of their contacts, or
 applying a rate limit. Most applications will likely need to, at minimum,
-prevent users from modifying labels they do not own. The exact mechanism for
+prevent users from updating labels they do not own. The exact mechanism for
 rejecting requests, and possibly explaining the reason for rejection, is left to
 the application.<a href="#section-3-5" class="pilcrow">¶</a></p>
 <p id="section-3-6">The exceptions are the requests that users need to make to verify the
@@ -1626,36 +1627,45 @@ and validate the credential inside to be assured of the sender's identity. Note
 that the recipient does not need access to an anonymous channel to initially
 verify the credential while preserving the sender's anonymity.<a href="#section-3.3-3" class="pilcrow">¶</a></p>
 <p id="section-3.3-4">At a high level, a KT credential is derived from a greatest-version Search for
-the sender's label. One credential is provided for each of the lookups the
-recipient would otherwise do to authenticate the relationship between the
-presented end-user identity and its public keys. Recipients verify these lookups
-themselves, using the transparency log's configuration, without contacting the
-transparency log about the sender. Each credential is verified against the
-recipient's retained view of recent distinguished log entries and, in some
-cases, a signature from the transparency log, so a credential that has been
-modified will fail verification.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+the sender's label. It contains the label's most recent value, proofs that this
+value is included in the transparency log and that no greater version of the
+label exists at that point in the log, and Verifiable Random Function (VRF)
+proofs that link the label to its entries in the prefix tree (see
+<a href="#leakage-to-third-parties" class="auto internal xref">Section 8.3</a>). One credential is provided for each of the
+lookups the recipient would otherwise do to authenticate the relationship
+between the presented end-user identity and its public keys. Recipients verify
+these lookups themselves, using the transparency log's configuration, without
+contacting the transparency log about the sender. Each credential is verified
+against the recipient's retained view of recent distinguished log entries and,
+in some cases, a signature from the transparency log, so a credential that has
+been modified will fail verification.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
 <p id="section-3.3-5">To prevent stale credentials from being accepted, recipients only accept
 credentials that are based on a recent distinguished log entry, where the
-application defines what is considered recent. Senders therefore need to periodically refresh their credentials, and
-recipients need to periodically refresh their view of the transparency log's
-recent distinguished log entries. These refreshes do not reveal anything about
-the credentials that a recipient has received.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
-<p id="section-3.3-6">Any future monitoring that may be required should be provided to recipients
+application defines what is considered recent. Senders therefore need to
+periodically refresh their credentials, and recipients need to periodically
+refresh their view of the transparency log's recent distinguished log entries.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">Distinguished log entries are chosen verifiably and independently of any
+particular user, and recipients refresh their view of them on a regular basis
+rather than in response to receiving a credential. As a result, the log state
+that a recipient needs to verify a credential is independent of the credential
+itself, and obtaining it does not reveal anything about the credentials that the
+recipient has received.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
+<p id="section-3.3-7">Any future monitoring that may be required should be provided to recipients
 proactively by the sender, as this is the most robust way to preserve the
 sender's anonymity. If required future monitoring is not provided, either
 accidentally or because the system was intentionally designed that way, the
 recipient may need to perform the monitoring themselves, possibly over an
-anonymous channel to preserve the sender's anonymity.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
-<p id="section-3.3-7"><a href="#anonymous" class="auto internal xref">Figure 2</a> shows an example message flow in an anonymous deployment. Users
+anonymous channel to preserve the sender's anonymity.<a href="#section-3.3-7" class="pilcrow">¶</a></p>
+<p id="section-3.3-8"><a href="#anonymous" class="auto internal xref">Figure 2</a> shows an example message flow in an anonymous deployment. Users
 request their own label from the transparency log and provide the serialized
 response, functioning as a credential, in encrypted messages to other users.
 Required monitoring is provided proactively in the same way. For simplicity,
 the figure shows responses being forwarded directly, although <span>[<a href="#PROTO" class="cite xref">PROTO</a>]</span> defines
-dedicated structures for credentials and their subsequent monitoring.<a href="#section-3.3-7" class="pilcrow">¶</a></p>
+dedicated structures for credentials and their subsequent monitoring.<a href="#section-3.3-8" class="pilcrow">¶</a></p>
 <span id="name-example-message-flow-in-an-"></span><div id="anonymous">
 <figure id="figure-2">
-          <div id="section-3.3-8.1">
-            <div class="alignLeft art-svg artwork" id="section-3.3-8.1.1">
+          <div id="section-3.3-9.1">
+            <div class="alignLeft art-svg artwork" id="section-3.3-9.1.1">
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="192" width="512" viewBox="0 0 512 192" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
                 <path d="M 8,48 L 8,176" fill="none" stroke="black"></path>
                 <path d="M 272,48 L 272,176" fill="none" stroke="black"></path>
@@ -1689,7 +1699,7 @@ dedicated structures for credentials and their subsequent monitoring.<a href="#s
                   <text x="412" y="148">Group,</text>
                   <text x="388" y="164">MonitorResponse)</text>
                 </g>
-              </svg><a href="#section-3.3-8.1.1" class="pilcrow">¶</a>
+              </svg><a href="#section-3.3-9.1.1" class="pilcrow">¶</a>
 </div>
 </div>
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
@@ -2335,7 +2345,7 @@ other entities (in the manner of <span>[<a href="#RFC9458" class="cite xref">RFC
 to "mirror" or combine other transparency logs with its own. Doing so may
 prevent the other transparency logs from consistently enforcing their access
 control policies as intended, managing compliance with privacy laws, or
-modifying label values quickly and without interference from third-party caches.
+updating labels quickly and without interference from third-party caches.
 An entity that mirrors or combines another transparency log needs to ensure that
 these problems are either resolved, for example by coordinating with the other
 transparency log's operator, or acceptable for the application.<a href="#section-5.3-5" class="pilcrow">¶</a></p>
@@ -2409,8 +2419,8 @@ executed the operation correctly, and in a way that is globally consistent with
 what it has shown all other users. That is, when a user searches for a label,
 they are guaranteed that the result they receive represents the same result that
 any other user searching for the same label at roughly the same time would have
-seen. When a user modifies a label, they are guaranteed that other users will
-see the modification within a bounded amount of time.<a href="#section-7-1" class="pilcrow">¶</a></p>
+seen. When a user updates a label, they are guaranteed that other users will
+see the new version within a bounded amount of time.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <p id="section-7-2">Note that KT does not itself determine whether a new version of a label was
 authorized by the label's owner. Instead, it guarantees that any version shown
 to other users is also visible to the label's owner, who decides whether the
@@ -2443,7 +2453,7 @@ subsequent queries to prove consistency with previous ones, the transparency
 log is unable to reconcile the user's view with that of other users. This is
 intentional, as it ensures the misbehavior is eventually detected, either by
 background monitoring or fork detection.
-Importantly, this means that users must stay online for a bounded amount of
+Importantly, this means that users must stay online for some amount of
 time after entering an invalid state for it to be successfully detected.<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
@@ -2470,16 +2480,12 @@ in out-of-band communication to detect forks.<a href="#section-7.1-5.2.1" class=
 <p id="section-7.1-6">In short, assuming that the underlying cryptographic primitives used are secure,
 that any deployment-specific assumptions hold (such as non-collusion, or the
 completion of monitoring and out-of-band communication), that clients do not
-lose their local state and satisfy the assumptions
-described in <a href="#client-integrity" class="auto internal xref">Section 7.3</a>, and that a label owner's devices do not go
-offline for longer than the maximum lifetime of log entries (if one is
-configured), users are able to detect any attempt by the transparency log to
-present inconsistent views of a label to different users. When fork detection
-relies on anonymous communication, each check only has some probability of
-exposing a fork, so detection is probabilistic rather than guaranteed within a
-fixed amount of time; repeated checks make it increasingly likely that a fork
-is detected. The parameters that affect how long it takes for such misbehavior
-to be detected are as follows:<a href="#section-7.1-6" class="pilcrow">¶</a></p>
+lose their local state and satisfy the assumptions described in
+<a href="#client-integrity" class="auto internal xref">Section 7.3</a>, and that a label owner's devices do not go offline for
+longer than the maximum lifetime of log entries (if one is configured), users
+are able to detect any attempt by the transparency log to present inconsistent
+views of a label to different users. The parameters that affect how long it
+takes for such misbehavior to be detected are as follows:<a href="#section-7.1-6" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-7.1-7.1">
             <p id="section-7.1-7.1.1">The configured maximum amount of time by which a query response can be stale.<a href="#section-7.1-7.1.1" class="pilcrow">¶</a></p>
@@ -2502,14 +2508,23 @@ lag, or potential inefficacy, of the service operator's approach to detecting
 forks.<a href="#section-7.1-7.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-7.1-8">Ultimately, a transparency log can always refuse to answer requests that would
+<p id="section-7.1-8">Generally, these parameters form a fixed upper bound on how long clients need to
+stay online before misbehavior is detected. This upper bound is roughly the
+maximum staleness of a query response, plus the Reasonable Monitoring Window,
+plus the greater of: the interval at which users execute background monitoring,
+which bounds the detection of malicious values; and the deployment-specific
+parameter above, which bounds the detection of forks. When anonymous
+communication is used to detect forks, there is no fixed upper bound. Instead,
+the probability that a fork remains undetected decreases exponentially with the
+number of checks that users perform.<a href="#section-7.1-8" class="pilcrow">¶</a></p>
+<p id="section-7.1-9">Ultimately, a transparency log can always refuse to answer requests that would
 reveal its own misbehavior. This includes refusing direct requests, requests
 made over an anonymous channel, and requests for the specific tree heads that
 users need to efficiently gossip peer-to-peer. Similarly, a transparency log can
 refuse to apply updates to a user's own label, such as replacing a compromised
 public key. A user's persistent inability to perform monitoring, engage in
 out-of-band communication, or update their own label is indistinguishable from
-transparency log misbehavior and should be reported to the user as such.<a href="#section-7.1-8" class="pilcrow">¶</a></p>
+transparency log misbehavior and should be reported to the user as such.<a href="#section-7.1-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="state-loss">
