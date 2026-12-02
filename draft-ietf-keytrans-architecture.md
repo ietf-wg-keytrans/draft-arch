@@ -181,11 +181,12 @@ to see them.
 
 From a networking perspective, KT provides a client-server architecture with a
 central *transparency log*, acting as a server, which holds the authoritative
-copy of all information and exposes endpoints that allow users to query or
-modify stored data. Users coordinate with each other through the server by
-uploading their own public keys and downloading the public keys of other
-users. Users are expected to maintain relatively little state, limited to what
-is required to interact with the log and ensure that it is behaving honestly.
+copy of all information and exposes endpoints that allow users to query stored
+data, add new data, or add new versions of existing data. Users coordinate with
+each other through the server by uploading their own public keys and downloading
+the public keys of other users. Users are expected to maintain relatively little
+state, limited to what is required to interact with the log and ensure that it
+is behaving honestly.
 
 From an application perspective, KT can be thought of as a versioned key-value
 database. Users insert key-value pairs into the database where, for example, the
@@ -199,9 +200,9 @@ with cryptographic public or private keys.
 Users are considered to **own** a label if they are understood to either
 initiate all changes to the label's value, or be informed of all changes to
 the label's value. The latter situation may occur if, for example, KT
-is deployed in a way where the service operator makes automated modifications to
-stored data. The owning user would then be informed, after the fact, of
-modifications so that they can verify that those modifications were authorized.
+is deployed in a way where the service operator automatically adds new versions
+of labels. The owning user would then be informed, after the fact, of these new
+versions so that they can verify that they were authorized.
 
 KT does not require the use of a specific transport protocol. This is intended
 to allow applications to layer KT on top of whatever transport protocol they
@@ -212,7 +213,7 @@ With some small exceptions, applications may enforce arbitrary access control
 rules on top of KT. This may include requiring a user to be logged in to make KT
 requests, only allowing a user to look up the labels of their contacts, or
 applying a rate limit. Most applications will likely need to, at minimum,
-prevent users from modifying labels they do not own. The exact mechanism for
+prevent users from updating labels they do not own. The exact mechanism for
 rejecting requests, and possibly explaining the reason for rejection, is left to
 the application.
 
@@ -331,21 +332,31 @@ that the recipient does not need access to an anonymous channel to initially
 verify the credential while preserving the sender's anonymity.
 
 At a high level, a KT credential is derived from a greatest-version Search for
-the sender's label. One credential is provided for each of the lookups the
-recipient would otherwise do to authenticate the relationship between the
-presented end-user identity and its public keys. Recipients verify these lookups
-themselves, using the transparency log's configuration, without contacting the
-transparency log about the sender. Each credential is verified against the
-recipient's retained view of recent distinguished log entries and, in some
-cases, a signature from the transparency log, so a credential that has been
-modified will fail verification.
+the sender's label. It contains the label's most recent value, proofs that this
+value is included in the transparency log and that no greater version of the
+label exists at that point in the log, and Verifiable Random Function (VRF)
+proofs that link the label to its entries in the prefix tree (see
+{{leakage-to-third-parties}}). One credential is provided for each of the
+lookups the recipient would otherwise do to authenticate the relationship
+between the presented end-user identity and its public keys. Recipients verify
+these lookups themselves, using the transparency log's configuration, without
+contacting the transparency log about the sender. Each credential is verified
+against the recipient's retained view of recent distinguished log entries and,
+in some cases, a signature from the transparency log, so a credential that has
+been modified will fail verification.
 
 To prevent stale credentials from being accepted, recipients only accept
 credentials that are based on a recent distinguished log entry, where the
-application defines what is considered recent. Senders therefore need to periodically refresh their credentials, and
-recipients need to periodically refresh their view of the transparency log's
-recent distinguished log entries. These refreshes do not reveal anything about
-the credentials that a recipient has received.
+application defines what is considered recent. Senders therefore need to
+periodically refresh their credentials, and recipients need to periodically
+refresh their view of the transparency log's recent distinguished log entries.
+
+Distinguished log entries are chosen verifiably and independently of any
+particular user, and recipients refresh their view of them on a regular basis
+rather than in response to receiving a credential. As a result, the log state
+that a recipient needs to verify a credential is independent of the credential
+itself, and obtaining it does not reveal anything about the credentials that the
+recipient has received.
 
 Any future monitoring that may be required should be provided to recipients
 proactively by the sender, as this is the most robust way to preserve the
@@ -833,7 +844,7 @@ other entities (in the manner of {{?RFC9458}}), but should typically not attempt
 to "mirror" or combine other transparency logs with its own. Doing so may
 prevent the other transparency logs from consistently enforcing their access
 control policies as intended, managing compliance with privacy laws, or
-modifying label values quickly and without interference from third-party caches.
+updating labels quickly and without interference from third-party caches.
 An entity that mirrors or combines another transparency log needs to ensure that
 these problems are either resolved, for example by coordinating with the other
 transparency log's operator, or acceptable for the application.
@@ -900,8 +911,8 @@ executed the operation correctly, and in a way that is globally consistent with
 what it has shown all other users. That is, when a user searches for a label,
 they are guaranteed that the result they receive represents the same result that
 any other user searching for the same label at roughly the same time would have
-seen. When a user modifies a label, they are guaranteed that other users will
-see the modification within a bounded amount of time.
+seen. When a user updates a label, they are guaranteed that other users will
+see the new version within a bounded amount of time.
 
 Note that KT does not itself determine whether a new version of a label was
 authorized by the label's owner. Instead, it guarantees that any version shown
@@ -930,7 +941,7 @@ following occurs:
    log is unable to reconcile the user's view with that of other users. This is
    intentional, as it ensures the misbehavior is eventually detected, either by
    background monitoring or fork detection.
-   Importantly, this means that users must stay online for a bounded amount of
+   Importantly, this means that users must stay online for some amount of
    time after entering an invalid state for it to be successfully detected.
 
 Instead of executing a query incorrectly, the transparency log can attempt to
@@ -953,16 +964,12 @@ mode that the transparency log relies on:
 In short, assuming that the underlying cryptographic primitives used are secure,
 that any deployment-specific assumptions hold (such as non-collusion, or the
 completion of monitoring and out-of-band communication), that clients do not
-lose their local state and satisfy the assumptions
-described in {{client-integrity}}, and that a label owner's devices do not go
-offline for longer than the maximum lifetime of log entries (if one is
-configured), users are able to detect any attempt by the transparency log to
-present inconsistent views of a label to different users. When fork detection
-relies on anonymous communication, each check only has some probability of
-exposing a fork, so detection is probabilistic rather than guaranteed within a
-fixed amount of time; repeated checks make it increasingly likely that a fork
-is detected. The parameters that affect how long it takes for such misbehavior
-to be detected are as follows:
+lose their local state and satisfy the assumptions described in
+{{client-integrity}}, and that a label owner's devices do not go offline for
+longer than the maximum lifetime of log entries (if one is configured), users
+are able to detect any attempt by the transparency log to present inconsistent
+views of a label to different users. The parameters that affect how long it
+takes for such misbehavior to be detected are as follows:
 
 - The configured maximum amount of time by which a query response can be stale.
 - The configured Reasonable Monitoring Window, weighed against how frequently
@@ -974,6 +981,16 @@ to be detected are as follows:
 - For logs that use the Third-Party Management deployment mode: the amount of
   lag, or potential inefficacy, of the service operator's approach to detecting
   forks.
+
+Generally, these parameters form a fixed upper bound on how long clients need to
+stay online before misbehavior is detected. This upper bound is roughly the
+maximum staleness of a query response, plus the Reasonable Monitoring Window,
+plus the greater of: the interval at which users execute background monitoring,
+which bounds the detection of malicious values; and the deployment-specific
+parameter above, which bounds the detection of forks. When anonymous
+communication is used to detect forks, there is no fixed upper bound. Instead,
+the probability that a fork remains undetected decreases exponentially with the
+number of checks that users perform.
 
 Ultimately, a transparency log can always refuse to answer requests that would
 reveal its own misbehavior. This includes refusing direct requests, requests
