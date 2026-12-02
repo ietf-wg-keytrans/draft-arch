@@ -1480,8 +1480,8 @@ Table of Contents
    canonical form for identifiers, for example based on IDNA [RFC5891]
    for internationalized domain names or PRECIS [RFC8265] for usernames.
    Note that these mitigations must be implemented fully client-side, as
-   relying on the service operator to perform canonicalization correctly
-   would be insecure.
+   relying on the service operator to correctly perform differentiation
+   or canonicalization of identifiers would be insecure.
 
 10.  IANA Considerations
 
