@@ -1460,11 +1460,28 @@ Table of Contents
    they store in KT.
 
    Relatedly, while KT authenticates the mapping from a label to its
-   value, it does not help users distinguish between labels that appear
-   similar.  For example, two usernames that differ only in visually
-   similar characters are distinct labels to KT, but may not be distinct
-   to a user.  Applications should take care to prevent confusable
-   identifiers from being registered.
+   value, it does not help users distinguish labels that appear similar
+   but are actually different, or that appear different but are actually
+   the same.
+
+   As an example of the former, the username alice may appear identical
+   to one that ends in whitespace, or one where the Latin letter a is
+   replaced with the Cyrillic letter U+0430.  As an example of the
+   latter, an application may consider Alice@café.example,
+   alice@café.example, and alice@xn--caf-dma.example to be the same
+   email address.  An application relying on KT could easily and
+   unintentionally allow all of these to be registered as distinct
+   labels in its transparency log, and a label owner that only monitors
+   one of them would not detect unauthorized values being published
+   under another.
+
+   To mitigate this, applications should implement mechanisms to prevent
+   confusable identifiers from being shown to users, and should define a
+   canonical form for identifiers, for example based on IDNA [RFC5891]
+   for internationalized domain names or PRECIS [RFC8265] for usernames.
+   Note that these mitigations must be implemented fully client-side, as
+   relying on the service operator to perform canonicalization correctly
+   would be insecure.
 
 10.  IANA Considerations
 
@@ -1482,9 +1499,20 @@ Table of Contents
               FYI 36, RFC 4949, DOI 10.17487/RFC4949, August 2007,
               <https://www.rfc-editor.org/rfc/rfc4949>.
 
+   [RFC5891]  Klensin, J., "Internationalized Domain Names in
+              Applications (IDNA): Protocol", RFC 5891,
+              DOI 10.17487/RFC5891, August 2010,
+              <https://www.rfc-editor.org/rfc/rfc5891>.
+
    [RFC6962]  Laurie, B., Langley, A., and E. Kasper, "Certificate
               Transparency", RFC 6962, DOI 10.17487/RFC6962, June 2013,
               <https://www.rfc-editor.org/rfc/rfc6962>.
+
+   [RFC8265]  Saint-Andre, P. and A. Melnikov, "Preparation,
+              Enforcement, and Comparison of Internationalized Strings
+              Representing Usernames and Passwords", RFC 8265,
+              DOI 10.17487/RFC8265, October 2017,
+              <https://www.rfc-editor.org/rfc/rfc8265>.
 
    [RFC9381]  Goldberg, S., Reyzin, L., Papadopoulos, D., and J. Včelák,
               "Verifiable Random Functions (VRFs)", RFC 9381,

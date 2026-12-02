@@ -2823,10 +2823,22 @@ primary and secondary end-user identities is not a hard-and-fast rule.
 Applications must be careful to ensure they fully capture the semantics of
 identity in their service with the labels and values they store in KT.<a href="#section-9-6" class="pilcrow">¶</a></p>
 <p id="section-9-7">Relatedly, while KT authenticates the mapping from a label to its value, it does
-not help users distinguish between labels that appear similar. For example, two
-usernames that differ only in visually similar characters are distinct labels to
-KT, but may not be distinct to a user. Applications should take care to prevent
-confusable identifiers from being registered.<a href="#section-9-7" class="pilcrow">¶</a></p>
+not help users distinguish labels that appear similar but are actually
+different, or that appear different but are actually the same.<a href="#section-9-7" class="pilcrow">¶</a></p>
+<p id="section-9-8">As an example of the former, the username <code>alice</code> may appear identical to one
+that ends in whitespace, or one where the Latin letter <code>a</code> is replaced with the
+Cyrillic letter U+0430. As an example of the latter, an application may consider
+<code>Alice@café.example</code>, <code>alice@café.example</code>, and <code>alice@xn--caf-dma.example</code> to
+be the same email address. An application relying on KT could easily and
+unintentionally allow all of these to be registered as distinct labels in its
+transparency log, and a label owner that only monitors one of them would not
+detect unauthorized values being published under another.<a href="#section-9-8" class="pilcrow">¶</a></p>
+<p id="section-9-9">To mitigate this, applications should implement mechanisms to prevent confusable
+identifiers from being shown to users, and should define a canonical form for
+identifiers, for example based on IDNA <span>[<a href="#RFC5891" class="cite xref">RFC5891</a>]</span> for internationalized domain
+names or PRECIS <span>[<a href="#RFC8265" class="cite xref">RFC8265</a>]</span> for usernames. Note that these mitigations must be
+implemented fully client-side, as relying on the service operator to perform
+canonicalization correctly would be insecure.<a href="#section-9-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana-considerations">
@@ -2851,9 +2863,17 @@ confusable identifiers from being registered.<a href="#section-9-7" class="pilcr
       <dd>
 <span class="refAuthor">Shirey, R.</span>, <span class="refTitle">"Internet Security Glossary, Version 2"</span>, <span class="seriesInfo">FYI 36</span>, <span class="seriesInfo">RFC 4949</span>, <span class="seriesInfo">DOI 10.17487/RFC4949</span>, <time datetime="2007-08" class="refDate">August 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4949">https://www.rfc-editor.org/rfc/rfc4949</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC5891">[RFC5891]</dt>
+      <dd>
+<span class="refAuthor">Klensin, J.</span>, <span class="refTitle">"Internationalized Domain Names in Applications (IDNA): Protocol"</span>, <span class="seriesInfo">RFC 5891</span>, <span class="seriesInfo">DOI 10.17487/RFC5891</span>, <time datetime="2010-08" class="refDate">August 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5891">https://www.rfc-editor.org/rfc/rfc5891</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC6962">[RFC6962]</dt>
       <dd>
 <span class="refAuthor">Laurie, B.</span>, <span class="refAuthor">Langley, A.</span>, and <span class="refAuthor">E. Kasper</span>, <span class="refTitle">"Certificate Transparency"</span>, <span class="seriesInfo">RFC 6962</span>, <span class="seriesInfo">DOI 10.17487/RFC6962</span>, <time datetime="2013-06" class="refDate">June 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6962">https://www.rfc-editor.org/rfc/rfc6962</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8265">[RFC8265]</dt>
+      <dd>
+<span class="refAuthor">Saint-Andre, P.</span> and <span class="refAuthor">A. Melnikov</span>, <span class="refTitle">"Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords"</span>, <span class="seriesInfo">RFC 8265</span>, <span class="seriesInfo">DOI 10.17487/RFC8265</span>, <time datetime="2017-10" class="refDate">October 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8265">https://www.rfc-editor.org/rfc/rfc8265</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9381">[RFC9381]</dt>
       <dd>
