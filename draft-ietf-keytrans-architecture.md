@@ -105,7 +105,7 @@ to see them.
 **Service Operator:**
 : The primary organization that provides the infrastructure for an end-to-end
   encrypted communication service and, typically, the software used to
-  participate in it. Client software may also be provided by other parties.
+  participate in it. However, client software may also be provided by other parties.
 
 **End-User Device:**
 : The device at the final point in a digital communication, which may either
@@ -334,8 +334,8 @@ verify the credential while preserving the sender's anonymity.
 At a high level, a KT credential is derived from a greatest-version Search for
 the sender's label. It contains the label's most recent value, proofs that this
 value is included in the transparency log and that no greater version of the
-label exists at that point in the log, and Verifiable Random Function (VRF)
-proofs that link the label to its entries in the prefix tree (see
+label exists at that point in the log, and Verifiable Random Function
+proofs {{?RFC9381}} that link the label to its entries in the prefix tree (see
 {{leakage-to-third-parties}}). One credential is provided for each of the
 lookups the recipient would otherwise do to authenticate the relationship
 between the presented end-user identity and its public keys. Recipients verify
@@ -368,9 +368,10 @@ requests from being used to guess which labels exist, the transparency log can
 require the recipient to provide the opening of the cryptographic commitment to
 the label's value. The opening is contained in the credential, is impractical to
 guess, and does not identify the recipient. As discussed in {{access-control}},
-monitor requests do not reveal anything beyond the existence of a given version
-of a label, and providing the commitment opening authenticates the user as
-already knowing this.
+monitor requests reveal only that a specific label-version pair still exists in
+the log, and requiring the commitment opening before responding to an anonymous
+monitor request authenticates that the user already knows that the label-version
+pair existed previously.
 
 {{anonymous}} shows an example message flow in an anonymous deployment. Users
 request their own label from the transparency log and provide the serialized
@@ -542,10 +543,11 @@ through threshold signatures. This would allow the transparency log to continue
 operating when some of the third parties are unavailable. In this scenario, the
 threshold for a valid signature must be at least a strict majority of the third
 parties, to prevent disjoint subsets from authenticating forked views. As a
-result, at least three third parties are required to provide redundancy.
-Choosing a higher threshold can provide additional security against collusion,
-at the cost of some redundancy, since with a bare majority, a single third party
-colluding with the service operator can be sufficient to authenticate a fork.
+result, at least three third parties would required to improve redundancy
+without compromising security. Choosing a higher threshold can provide
+additional security against collusion, at the cost of some redundancy, since
+with a bare majority, a single third party colluding with the service operator
+can be sufficient to authenticate a fork.
 
 Applications that rely on a transparency log deployed in either of the
 third-party modes can allow users to enable a client-side "Contact Monitoring
@@ -638,8 +640,9 @@ would be for the manager to inform the service operator of each new log entry as
 it's added to the tree. The service operator could then compute the expected log
 tree root value for any tree size given in a response to a user and verify that
 it matches the proof presented in the response. Performing this check before a
-response is forwarded prevents forks from reaching users, while performing it
-afterwards detects forks with a delay; either behavior is acceptable.
+response is returned to a user prevents forks from every reaching users, while
+performing it afterwards detects forks with a delay; either behavior is
+acceptable.
 
 As shown in {{manager-fig}}, requests that pass access control are proxied to
 the third-party manager, while requests that do not are rejected by the service
@@ -1017,7 +1020,7 @@ are as follows:
 Generally, these parameters form a fixed upper bound on how long clients need to
 stay online before misbehavior is detected. This upper bound is roughly the
 maximum staleness of a query response, plus the Reasonable Monitoring Window,
-plus the greater of: the interval at which users execute background monitoring,
+plus the greater of: the interval at which users execute background monitoring
 (which bounds the detection of malicious values), and the deployment-specific
 parameter above (which bounds the detection of forks). When anonymous
 communication is used to detect forks, there is no fixed upper bound. Instead,
