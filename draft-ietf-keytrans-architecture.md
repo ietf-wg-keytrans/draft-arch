@@ -363,7 +363,14 @@ proactively by the sender, as this is the most robust way to preserve the
 sender's anonymity. If required future monitoring is not provided, either
 accidentally or because the system was intentionally designed that way, the
 recipient may need to perform the monitoring themselves, possibly over an
-anonymous channel to preserve the sender's anonymity.
+anonymous channel to preserve the sender's anonymity. To prevent these anonymous
+requests from being used to guess which labels exist, the transparency log can
+require the recipient to provide the opening of the cryptographic commitment to
+the label's value. The opening is contained in the credential, is impractical to
+guess, and does not identify the recipient. As discussed in {{access-control}},
+monitor requests do not reveal anything beyond the existence of a given version
+of a label, and providing the commitment opening authenticates the user as
+already knowing this.
 
 {{anonymous}} shows an example message flow in an anonymous deployment. Users
 request their own label from the transparency log and provide the serialized
@@ -529,12 +536,16 @@ the work of storing and operating the transparency log, only obtaining
 signatures from a third-party auditor at regular intervals asserting that the
 tree has been constructed correctly.
 
-To reduce the probability of collusion between the service operator and the
-third party, a service operator can have two or more independent third parties
-coordinate to produce threshold signatures. In this scenario, the threshold for
-a valid signature needs to be at least a majority of the third parties, assuming
-each third party acts consistently, to prevent different subsets from
-authenticating forked views.
+To provide operational redundancy, a service operator can have multiple
+independent third parties that coordinate and authenticate their statements
+through threshold signatures. This would allow the transparency log to continue
+operating when some of the third parties are unavailable. In this scenario, the
+threshold for a valid signature must be at least a strict majority of the third
+parties, to prevent disjoint subsets from authenticating forked views. As a
+result, at least three third parties are required to provide redundancy.
+Choosing a higher threshold can provide additional security against collusion,
+at the cost of some redundancy, since with a bare majority, a single third party
+colluding with the service operator can be sufficient to authenticate a fork.
 
 Applications that rely on a transparency log deployed in either of the
 third-party modes can allow users to enable a client-side "Contact Monitoring
@@ -566,8 +577,8 @@ honestly in this mode. Rather, any deviation from the protocol or the addition
 of malicious values for a label is detected by users through background
 monitoring, assuming that the label owner and the users that looked up the label
 share a consistent view of the log. If the transparency log instead presents
-them with forked views, the fork is detected through out-of-band communication,
-as described in {{detecting-forks}}.
+them with forked views, the fork can be detected through out-of-band
+communication, as described in {{detecting-forks}}.
 
 In the example shown in {{contact-monitoring-fig}}, Alice searches for Bob's
 label. One day later, Alice verifies that the label-version pair from the search
@@ -722,8 +733,9 @@ against the logs in a way that maintains the high-level security model of KT:
 
 - If all transparency logs behave honestly, then users observe a globally
   consistent view of the data associated with each label.
-- If any transparency log behaves dishonestly, this will be detected in a timely
-  manner by background monitoring or fork detection.
+- If any transparency log behaves dishonestly, users are able to detect this
+  through background monitoring or fork detection, under the same assumptions as
+  when a single transparency log is used (see {{transparency-log-misbehavior}}).
 
 ## Gradual Migration
 
@@ -905,14 +917,14 @@ subsequent operation.
 
 # Security Considerations
 
-A user that correctly verifies a proof from the transparency log and does any
-required monitoring afterwards receives a guarantee that the transparency log
-executed the operation correctly, and in a way that is globally consistent with
-what it has shown all other users. That is, when a user searches for a label,
-they are guaranteed that the result they receive represents the same result that
-any other user searching for the same label at roughly the same time would have
-seen. When a user updates a label, they are guaranteed that other users will
-see the new version within a bounded amount of time.
+A user that correctly verifies a proof from the transparency log, and does any
+required monitoring and fork detection afterwards, receives a guarantee that the
+transparency log executed the operation correctly and in a way that is globally
+consistent with what it has shown all other users. That is, when a user searches
+for a label, they are guaranteed that the result they receive represents the
+same result that any other user searching for the same label at roughly the same
+time would have seen. When a user updates a label, they are guaranteed that
+other users will see the new version within a bounded amount of time.
 
 Note that KT does not itself determine whether a new version of a label was
 authorized by the label's owner. Instead, it guarantees that any version shown
@@ -936,12 +948,12 @@ following occurs:
 2. The user permanently enters an invalid state. That is, the user accepts a
    result that is inconsistent with what the transparency log has shown other
    users, such as a forked view of the log or a version of a label that the
-   transparency log later attempts to remove. Since users require all
-   subsequent queries to prove consistency with previous ones, the transparency
-   log is unable to reconcile the user's view with that of other users. This is
-   intentional, as it ensures the misbehavior is eventually detected, either by
-   background monitoring or fork detection.
-   Importantly, this means that users must stay online for some amount of
+   transparency log later attempts to remove. Since users require all subsequent
+   queries to prove consistency with previous ones, the transparency log is
+   unable to reconcile the user's view with that of other users. This is
+   intentional, as it allows the misbehavior to be detected, either by
+   background monitoring or fork detection, under the assumptions described
+   below. Importantly, this means that users must stay online for some amount of
    time after entering an invalid state for it to be successfully detected.
 
 Instead of executing a query incorrectly, the transparency log can attempt to
@@ -961,15 +973,20 @@ mode that the transparency log relies on:
   complete any necessary monitoring afterwards, and that users regularly engage
   in out-of-band communication to detect forks.
 
-In short, assuming that the underlying cryptographic primitives used are secure,
-that any deployment-specific assumptions hold (such as non-collusion, or the
-completion of monitoring and out-of-band communication), that clients do not
-lose their local state and satisfy the assumptions described in
-{{client-integrity}}, and that a label owner's devices do not go offline for
-longer than the maximum lifetime of log entries (if one is configured), users
-are able to detect any attempt by the transparency log to present inconsistent
-views of a label to different users. The parameters that affect how long it
-takes for such misbehavior to be detected are as follows:
+In short, users are able to detect any attempt by the transparency log to
+present inconsistent views of a label to different users, assuming that the
+following conditions are met:
+
+- The underlying cryptographic primitives used are secure.
+- Any deployment-specific assumptions hold, such as non-collusion, or the
+  completion of monitoring and out-of-band communication.
+- Clients do not lose their local state and satisfy the assumptions described in
+  {{client-integrity}}.
+- A label owner's devices do not go offline for longer than the maximum lifetime
+  of log entries, if one is configured.
+
+The parameters that affect how long it takes for such misbehavior to be detected
+are as follows:
 
 - The configured maximum amount of time by which a query response can be stale.
 - The configured Reasonable Monitoring Window, weighed against how frequently
@@ -986,8 +1003,8 @@ Generally, these parameters form a fixed upper bound on how long clients need to
 stay online before misbehavior is detected. This upper bound is roughly the
 maximum staleness of a query response, plus the Reasonable Monitoring Window,
 plus the greater of: the interval at which users execute background monitoring,
-which bounds the detection of malicious values; and the deployment-specific
-parameter above, which bounds the detection of forks. When anonymous
+(which bounds the detection of malicious values), and the deployment-specific
+parameter above (which bounds the detection of forks). When anonymous
 communication is used to detect forks, there is no fixed upper bound. Instead,
 the probability that a fork remains undetected decreases exponentially with the
 number of checks that users perform.
@@ -1115,7 +1132,8 @@ log if the user obtains a valid proof for a query on that label. Similarly, KT
 only allows a user to learn about the value of a label if the user obtains a
 valid search proof, update proof, or credential for that exact version of the
 label. These can additionally reveal information about a label's history, such
-as how many versions of the label exist and roughly when it last changed.
+as how many versions of the label exist (although the values of other versions
+are not revealed) and roughly when it last changed.
 
 When an application's access control policy previously permitted a user to look
 up or change a label's value but no longer does, KT prevents the user from
