@@ -223,7 +223,7 @@ transparency log's behavior. Specifically:
 - Label owners need to be able to monitor their label for as long as they own
   it.
 - Users that previously owned a label need to be able to complete their
-  monitoring of it, as discussed in {{?PROTO=I-D.ietf-keytrans-protocol}}.
+  monitoring of it, as discussed in {{Section 13.4 of ?PROTO=I-D.ietf-keytrans-protocol}}.
 - Users that looked up a label in a Contact Monitoring deployment (or
   with the client-side Contact Monitoring mode described in {{deployment-modes}}
   enabled) need to be able to complete their monitoring of it, even if their
@@ -630,8 +630,16 @@ version of a label before accepting it.
 As part of authenticating the creation of new versions of labels, the service
 operator must implement some mechanism to prevent the same version of a label
 from being submitted to the third-party manager multiple times with different
-associated values. Additionally, the service operator must implement some
-mechanism to detect when forks are presented by the third-party manager.
+associated values.
+
+Additionally, the service operator must implement some mechanism to detect when
+forks are presented by the third-party manager. The simplest such mechanism
+would be for the manager to inform the service operator of each new log entry as
+it's added to the tree. The service operator could then compute the expected log
+tree root value for any tree size given in a response to a user and verify that
+it matches the proof presented in the response. Performing this check before a
+response is forwarded prevents forks from reaching users, while performing it
+afterwards detects forks with a delay; either behavior is acceptable.
 
 As shown in {{manager-fig}}, requests that pass access control are proxied to
 the third-party manager, while requests that do not are rejected by the service
@@ -902,10 +910,10 @@ considering which parts are no longer required by the protocol for producing
 proofs. For example, even though a particular version of a label may have been
 deleted, data corresponding to it may still need to exist in the most recent
 version of the transparency log's prefix tree to produce valid search proofs for
-other versions of the label. {{PROTO}} specifies which log entries and versions
-of the prefix tree a transparency log is required to retain, but the exact
-mechanism for determining which data is safe to delete depends on the
-implementation.
+other versions of the label. The algorithms in {{PROTO}} specify which log
+entries and versions of the prefix tree are necessary for constructing responses
+to user requests. The exact mechanism for determining which data is safe to
+delete depends ultimately on the implementation.
 
 The distinction between user data and cryptographic data provides a valuable
 separation of concerns since KT does not provide a way for a service operator to
@@ -938,6 +946,13 @@ returns, or may not be detected at all. In particular, if the owner is offline
 for longer than the maximum lifetime of log entries, an unauthorized version
 that was inserted and then replaced while the owner was offline may expire
 before the owner is able to see it.
+
+KT does not provide privacy from network observers, and does not authenticate
+specific users to the transparency log. A network attacker cannot forge query
+responses, but may provide responses that are as stale as the transparency log's
+configuration allows. Applications are therefore expected to run KT over a
+protocol that provides transport-layer encryption and an appropriate level of
+authentication for both parties.
 
 ## Transparency Log Misbehavior
 
